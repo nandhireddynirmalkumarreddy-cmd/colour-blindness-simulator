@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: colour-blindness-simulator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: GRADIO_ANALYTICS_ENABLED
+        value: "False"
