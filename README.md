@@ -10,17 +10,18 @@ A Python web app built with **Gradio**, **NumPy**, and **Pillow** that simulates
 - `app.py` — The Gradio web interface only.
 - `test_transforms.py` — Unit tests for the linear algebra properties and image edge cases.
 - `requirements.txt` — Python dependencies.
-- `render.yaml` / `Procfile` — Deployment configuration for Render and Railway.
+- `render.yaml` — Render Blueprint deployment configuration.
 - `README.md` — Project overview, maths explanation, and limitations.
 
 ---
 
-## Deploying to Render or Railway
+## Deploying to Render
 
 `app.py` reads the `PORT` environment variable automatically and binds to `0.0.0.0` when hosted.
 
-- **Render:** Push this repo to GitHub, open [Render](https://render.com) → **New** → **Blueprint** (or **Web Service**), select the repo, and Render will use `render.yaml` automatically (`pip install -r requirements.txt` and `python app.py`).
-- **Railway:** Push this repo to GitHub, open [Railway](https://railway.com) → **New Project** → **Deploy from GitHub repo**, select the repo, and Railway will detect `Procfile` and `requirements.txt` automatically.
+1. Open [Render](https://dashboard.render.com) → **New** → **Blueprint** (or **Web Service**).
+2. Connect GitHub and select `nandhireddynirmalkumarreddy-cmd/colour-blindness-simulator`.
+3. Click **Apply** — Render will use `render.yaml` automatically (`pip install -r requirements.txt` and `python app.py`).
 
 ---
 
