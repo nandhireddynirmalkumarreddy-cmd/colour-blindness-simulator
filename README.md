@@ -2,6 +2,8 @@
 
 A Python web app built with **Gradio**, **NumPy**, and **Pillow** that simulates three types of colour vision deficiency (**Protanopia**, **Deuteranopia**, and **Tritanopia**) and uses **Linear Algebra** to explain *why* certain colours become indistinguishable.
 
+**Live App:** https://colour-blindness-simulator.onrender.com/
+
 ---
 
 ## Project Structure

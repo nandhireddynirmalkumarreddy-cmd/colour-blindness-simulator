@@ -123,6 +123,52 @@ class TestImageHandling(unittest.TestCase):
         # Allow minor 8-bit rounding differences.
         self.assertLessEqual(np.max(np.abs(px0 - px1)), 3)
 
+    def test_three_types_produce_distinct_biologically_expected_colours(self) -> None:
+        def _sim_px(rgb: tuple[int, int, int], name: str) -> tuple[int, int, int]:
+            im = Image.new("RGB", (1, 1), color=rgb)
+            _, out = simulate_image(im, name)
+            return out.getpixel((0, 0))
+
+        # Red: Protanopia darkest olive, Deuteranopia brighter olive, Tritanopia stays red
+        r_prot = _sim_px((255, 0, 0), "Protanopia")
+        r_deut = _sim_px((255, 0, 0), "Deuteranopia")
+        r_trit = _sim_px((255, 0, 0), "Tritanopia")
+        self.assertLess(r_prot[0], r_deut[0])
+        self.assertGreater(r_trit[0], 240)
+        self.assertLess(r_trit[1], 15)
+
+        # Green: Tritanopia turns teal/cyan (G and B high, R noticeably lower)
+        g_trit = _sim_px((0, 255, 0), "Tritanopia")
+        self.assertGreater(g_trit[1], 200)
+        self.assertGreater(g_trit[2], 200)
+        self.assertLess(g_trit[0], 140)
+
+        # Blue: stays blue for Protanopia/Deuteranopia, turns dark teal for Tritanopia
+        b_prot = _sim_px((0, 0, 255), "Protanopia")
+        b_deut = _sim_px((0, 0, 255), "Deuteranopia")
+        b_trit = _sim_px((0, 0, 255), "Tritanopia")
+        self.assertEqual(b_prot, (0, 0, 255))
+        self.assertEqual(b_deut, (0, 0, 255))
+        self.assertLess(b_trit[0], 10)
+        self.assertLess(b_trit[2], 140)
+        self.assertAlmostEqual(b_trit[1], b_trit[2], delta=3)
+
+        # Yellow: stays yellow for Protanopia/Deuteranopia, turns pale pinkish-grey for Tritanopia
+        y_prot = _sim_px((255, 255, 0), "Protanopia")
+        y_deut = _sim_px((255, 255, 0), "Deuteranopia")
+        y_trit = _sim_px((255, 255, 0), "Tritanopia")
+        self.assertEqual(y_prot, (255, 255, 0))
+        self.assertEqual(y_deut, (255, 255, 0))
+        self.assertGreater(y_trit[2], 210)
+
+        # Purple: becomes blue-dominant for Protan/Deutan, dark reddish-brown for Tritanopia
+        p_prot = _sim_px((148, 0, 211), "Protanopia")
+        p_deut = _sim_px((148, 0, 211), "Deuteranopia")
+        p_trit = _sim_px((148, 0, 211), "Tritanopia")
+        self.assertGreater(p_prot[2], p_prot[0])
+        self.assertGreater(p_deut[2], p_deut[0])
+        self.assertGreater(p_trit[0], p_trit[2])
+
 
 if __name__ == "__main__":
     unittest.main()

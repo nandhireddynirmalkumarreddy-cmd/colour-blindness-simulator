@@ -361,7 +361,7 @@ def _save_download_file(image: Optional[Image.Image], deficiency_type: str) -> O
 def run_simulation(
     image: Optional[Image.Image],
     deficiency_type: str,
-) -> Tuple[Optional[Image.Image], Optional[Image.Image], Optional[str], str, str, str]:
+) -> Tuple[Optional[Image.Image], object, Optional[str], str, str, str]:
     """Run simulation and refresh comparison images, download file, status, and analysis."""
     panel_html = build_linear_algebra_html(deficiency_type)
     banner_html = _cone_banner_html(deficiency_type)
@@ -372,7 +372,7 @@ def run_simulation(
             "No image uploaded yet. Drop an image on the left or click <strong>Load Sample</strong>, then press <strong>Simulate</strong>."
             "</div>"
         )
-        return None, None, None, status, banner_html, panel_html
+        return None, gr.update(value=None, label=f"Simulated Image — {deficiency_type}"), None, status, banner_html, panel_html
 
     orig_out, sim_out = simulate_image(image, deficiency_type)
     download_path = _save_download_file(sim_out, deficiency_type)
@@ -388,23 +388,33 @@ def run_simulation(
         f"&#10003; Simulated <strong>{deficiency_type}</strong> &middot; {out_w}&times;{out_h} px &middot; mode <code>{orig_out.mode}</code>{resized_note}"  # type: ignore[union-attr]
         f"</div>"
     )
-    return orig_out, sim_out, download_path, status, banner_html, panel_html
+    return (
+        orig_out,
+        gr.update(value=sim_out, label=f"Simulated Image — {deficiency_type}"),
+        download_path,
+        status,
+        banner_html,
+        panel_html,
+    )
 
 
 def load_sample_and_simulate(
     deficiency_type: str,
-) -> Tuple[Image.Image, Image.Image, Image.Image, Optional[str], str, str, str]:
+) -> Tuple[Image.Image, Optional[Image.Image], object, Optional[str], str, str, str]:
     """Load the built-in colour test card and immediately simulate it."""
     sample = create_sample_image()
-    orig_out, sim_out, download_path, status, banner_html, panel_html = run_simulation(
+    orig_out, sim_update, download_path, status, banner_html, panel_html = run_simulation(
         sample, deficiency_type
     )
-    return sample, orig_out, sim_out, download_path, status, banner_html, panel_html  # type: ignore[return-value]
+    return sample, orig_out, sim_update, download_path, status, banner_html, panel_html
 
 
-def update_for_type(deficiency_type: str) -> Tuple[str, str]:
-    """Refresh the cone banner and linear algebra panel when the dropdown changes."""
-    return _cone_banner_html(deficiency_type), build_linear_algebra_html(deficiency_type)
+def update_for_type(
+    image: Optional[Image.Image],
+    deficiency_type: str,
+) -> Tuple[Optional[Image.Image], object, Optional[str], str, str, str]:
+    """Refresh banner, linear algebra panel, and re-simulate any loaded image immediately."""
+    return run_simulation(image, deficiency_type)
 
 
 CUSTOM_CSS = """
@@ -1259,8 +1269,15 @@ def build_app() -> gr.Blocks:
         )
         type_dropdown.change(
             fn=update_for_type,
-            inputs=[type_dropdown],
-            outputs=[cone_banner, la_panel],
+            inputs=[image_input, type_dropdown],
+            outputs=[
+                original_output,
+                simulated_output,
+                download_btn,
+                status_html,
+                cone_banner,
+                la_panel,
+            ],
         )
 
     return demo

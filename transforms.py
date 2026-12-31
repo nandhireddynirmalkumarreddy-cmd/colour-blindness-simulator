@@ -22,6 +22,29 @@ RGB_TO_LMS: np.ndarray = np.array(
     dtype=np.float64,
 )
 
+def _compute_tritanopia_projection(rgb_to_lms: np.ndarray) -> np.ndarray:
+    """Compute the exact white-, red-, and cyan-preserving LMS projection for Tritanopia.
+
+    The legacy single-matrix constant [-0.395913, 0.801109, 0] severely distorts
+    sRGB colours (turning red olive-yellow and leaving yellow/blue unchanged).
+    Using the plane spanned by D65 white [1, 1, 1] and pure red [1, 0, 0] (which
+    also contains cyan [0, 1, 1]) yields a rank-2 idempotent matrix that matches
+    real tritanopic colour perception: red stays red, green turns teal, blue turns
+    dark teal, yellow turns pale pinkish-grey, and purple turns dark red-brown.
+    """
+    white_lms = rgb_to_lms @ np.array([1.0, 1.0, 1.0], dtype=np.float64)
+    red_lms = rgb_to_lms @ np.array([1.0, 0.0, 0.0], dtype=np.float64)
+    normal = np.cross(white_lms, red_lms)
+    return np.array(
+        [
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [-normal[0] / normal[2], -normal[1] / normal[2], 0.0],
+        ],
+        dtype=np.float64,
+    )
+
+
 # Projection matrices in LMS cone space (each removes one cone axis)
 LMS_PROJECTIONS: Dict[str, np.ndarray] = {
     "Protanopia": np.array(
@@ -40,14 +63,7 @@ LMS_PROJECTIONS: Dict[str, np.ndarray] = {
         ],
         dtype=np.float64,
     ),
-    "Tritanopia": np.array(
-        [
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [-0.395913, 0.801109, 0.0],
-        ],
-        dtype=np.float64,
-    ),
+    "Tritanopia": _compute_tritanopia_projection(RGB_TO_LMS),
 }
 
 DEFICIENCY_TYPES: List[str] = list(LMS_PROJECTIONS.keys())
